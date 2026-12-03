@@ -108,6 +108,16 @@ def save_history(history):
         json.dump(history, f, indent=2)
 
 
+def previous_total():
+    """Return the job total from the last line of update_log.txt, or None."""
+    try:
+        with open(LOG_FILE, encoding="utf-8") as f:
+            lines = [l for l in f if "total=" in l]
+        return int(lines[-1].split("total=")[1].split()[0]) if lines else None
+    except (OSError, ValueError, IndexError):
+        return None
+
+
 def write_csv(path, rows):
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS)
@@ -149,11 +159,24 @@ def main():
     write_csv(NEW_CSV, new_rows)
     save_history(history)
 
+    # SAFETY CHECK: if the job sources were down today, the list comes back
+    # empty or tiny. Publishing that would blank out the student site (this
+    # happened on several days, e.g. total=0). So if today's count is under
+    # 40% of the last run's count, keep the existing page instead.
+    prev = previous_total()
+    site_ok = len(all_rows) > 0 and (prev is None or len(all_rows) >= 0.4 * prev)
+    if not site_ok:
+        print(f"  ! only {len(all_rows)} jobs today vs {prev} last run -- sources look "
+              f"down, so the live site was NOT rebuilt or published")
+
     # Rebuild the public web page from the full list.
-    build_site.build(all_rows)
+    if site_ok:
+        build_site.build(all_rows)
 
     # Publish the updated page to GitHub Pages (the live student site).
     try:
+        if not site_ok:
+            raise RuntimeError("low job count (see warning above)")
         import subprocess
         r = subprocess.run(["/bin/bash", os.path.join(HERE, "publish.sh")],
                            capture_output=True, text=True, timeout=120)

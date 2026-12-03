@@ -3,7 +3,7 @@
 A daily-updated listing of **networking & cybersecurity jobs for students** in the
 Las Vegas / Henderson, NV area.
 
-🌐 **Live site:** https://professorscheuerman.github.io/professor-scheuermans-job-hub/
+🌐 **Live site:** https://lorischeuerman.github.io/professor-scheuermans-job-hub/
 
 ## How it works
 

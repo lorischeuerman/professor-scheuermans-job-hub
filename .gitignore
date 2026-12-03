@@ -11,3 +11,6 @@ update_log.txt
 .DS_Store
 __pycache__/
 *.pyc
+
+# --- Local backups made while debugging ---
+backup_*/

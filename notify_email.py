@@ -72,7 +72,8 @@ def send(new_jobs):
     msg.attach(MIMEText(build_html(new_jobs), "html"))
 
     context = ssl.create_default_context()
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context) as server:
+    # timeout=30 so a stalled connection fails fast instead of hanging the run.
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context, timeout=30) as server:
         # App passwords are shown with spaces; Gmail ignores them, so strip.
         server.login(EMAIL_FROM, EMAIL_APP_PASSWORD.replace(" ", ""))
         server.sendmail(EMAIL_FROM, [EMAIL_TO], msg.as_string())

@@ -24,6 +24,7 @@ and won't get you blocked. Once this works, we'll add more sources.
 import csv
 import json
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -117,6 +118,14 @@ def collect_jobs():
         for page in range(MAX_PAGES):
             try:
                 data = fetch_page(category, page)
+            except urllib.error.HTTPError as e:
+                if e.code == 403:
+                    # The Muse has refused every request since 2026-09-16.
+                    # No point asking for the other categories -- stop here.
+                    print("  ! The Muse refused access (HTTP 403) -- skipping this source today")
+                    return kept
+                print(f"  ! skipped {category} page {page}: {e}")
+                break
             except Exception as e:
                 print(f"  ! skipped {category} page {page}: {e}")
                 break

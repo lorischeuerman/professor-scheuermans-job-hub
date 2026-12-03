@@ -23,6 +23,8 @@ Then run:
 import csv
 import json
 import re
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -139,8 +141,26 @@ def search(term, page):
     }
     url = base + "?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": "student-job-finder"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+
+    # WHY RETRY: Adzuna often answers 503 ("temporarily unavailable") or times
+    # out for a few seconds. One failed request used to wipe out a whole search
+    # term -- on bad days the run found 0 jobs. Now we wait and try again
+    # (2s, then 6s) before giving up. Errors like 401/403 (bad key) are NOT
+    # retried, because waiting won't fix them.
+    last_err = None
+    for attempt, wait in enumerate([0, 2, 6]):
+        if wait:
+            time.sleep(wait)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504):
+                raise                      # permanent error -- don't retry
+            last_err = e
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            last_err = e                   # timeout / network blip -- retry
+    raise last_err
 
 
 def is_too_senior(title):
